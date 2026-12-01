@@ -73,7 +73,7 @@ details.panel{padding:8px 12px}details>summary{cursor:pointer;color:var(--dim);f
 /* 身分牌 */
 #app>.players{margin-bottom:12px}
 .pc{min-width:0}
-.pc .n{font-weight:700;font-size:14px;line-height:1.25;margin:2px 0 3px;overflow-wrap:anywhere}
+.pc .n{font-weight:700;font-size:14px;line-height:1.25;margin:2px 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bd{display:inline-block;font-size:11px;line-height:1.3;padding:0 4px;margin-right:3px;border:1px solid var(--yt);border-radius:3px;color:var(--yt);vertical-align:1px}
 .bd.u{color:var(--gt);border-color:var(--gt)}
 .pc[role=button]{cursor:pointer}.pc.dis{opacity:.45;cursor:not-allowed}
@@ -124,7 +124,7 @@ details.panel{padding:8px 12px}details>summary{cursor:pointer;color:var(--dim);f
 <script>
 // ★ 部署 Apps Script 後，把「網頁應用程式網址」（結尾是 /exec）貼在這裡
 const API_URL = 'https://script.google.com/macros/s/AKfycbwLMdXU9sD35j1KzonDEb5FnJZA12PhnBv8yeSo7Ow49bjXKDsgN-sHssIyN9eh30Kkrg/exec'; //TEST_MODE="on" // 'https://script.google.com/macros/s/AKfycbyy-L_SvFXpE8tcUg0GKMV05kjmYvD3ExePTSOjL0FsC4fVk_vyFYQOV8Y8qdVkCSdPQA/exec';
-const TEST = new URLSearchParams(location.search).get('test') === '1';   // 網址加 ?test=1 進入測試模式 // false;
+const TEST = new URLSearchParams(location.search).get('test') === '1'; //  false;   // 網址加 ?test=1 進入測試模式
 const $app = document.getElementById('app');
 const $ov = document.getElementById('ov');
 document.body.classList.toggle('dark', TEST);   // 測試模式深色、遊玩模式淺色
@@ -211,7 +211,7 @@ async function sendChat() {
   sending = true; $msg.value = '';
   const res = await call('chat', Object.assign(base(), { text: text }));
   sending = false;
-  if (res.gone) return logout('你已不在房間內，請輸入暱稱重新進入。');
+  if (res.gone) return logout('你已不在房間內，請重新輸入暱稱進入。');
   if (res.error) return toast(res.error);
   showChat(res.chat); $msgs.scrollTop = $msgs.scrollHeight;
 }
@@ -340,7 +340,7 @@ function tags(p) {
 
 function header() {
   const abort = isHost() && S.phase !== 'lobby' && S.phase !== 'end' ? `<button class="sm evil" data-a="abort">結束本局回到大廳</button>` : '';
-  return `<div class="head"><span><b>阿瓦隆</b></span>
+  return `<div class="head"><span><b>阿瓦隆</b>${isHost() ? ' <span class="bd">房主</span>' : ''}</span>
     <span class="rt">${isHost() ? '<button class="sm" data-a="manage">房主管理</button>' : ''}${abort}<button class="sm mute" data-a="leave">離開</button></span></div>`;
 }
 
@@ -379,7 +379,7 @@ function grid(o) {
     const me = p.id === S.me; hasRole = me && S.info;
     let key = 'back';                                   // 預設：蓋住的牌背
     if (rev[p.id]) key = rev[p.id];
-    else if (hasRole) key = showSelf && !(o.click === 'toggleMember' && isLeader()) ? S.info.role : 'back';   // 隊長選人時維持原本選人牌背，其餘時間預設顯示正面
+    else if (hasRole) key = showSelf ? S.info.role : 'back';   // 自己的身分牌預設維持正面
     else if (sees[p.id]) key = sees[p.id] === '梅林或莫甘娜' ? 'back_mm' : 'back_evil';
     else if (p.id in lk && lk[p.id]) key = 'back_evil';
     const band = [];
@@ -393,7 +393,7 @@ function grid(o) {
     const canFlipSelf = hasRole && !o.reveal && !(o.click === 'toggleMember' && isLeader());
     const attrs = canFlipSelf ? 'role="button" tabindex="0" data-a="flip"'
       : o.click ? `role="button" tabindex="0" data-a="${o.click}" data-d="${p.id}"` : '';
-    const badges = (p.id === S.hostId ? '<span class="bd">房主</span>' : '') + (me ? '<span class="bd u">你</span>' : '');
+    const badges = (p.id === S.hostId && !isHost() ? '<span class="bd">房主</span>' : '') + (me ? '<span class="bd u">你</span>' : '');
     const cls = ['pc', me ? 'me' : '', p.online || p.fake || p.left ? '' : 'off', inGame && p.id === S.leader ? 'leader' : '', inGame && S.team.includes(p.id) ? 'picked' : '', o.click && o.dis && o.dis(p) ? 'dis' : ''].join(' ');
     return `<div class="${cls}" ${attrs}><div class="n">${badges}${esc(p.name)}</div>${cardHtml(key, band.join(''))}</div>`;
   }).join('') + `</div>`;
