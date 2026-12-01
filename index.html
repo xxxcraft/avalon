@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>阿瓦隆・線上對局</title>
+<title>阿瓦隆 Avalon</title>
 <style>
 /* 英文與數字使用 Calibri，中文使用微軟正黑體（Calibri 沒有中文字，會自動接用後面的字型） */
 :root{--bg:#f4efe3;--panel:#fffcf5;--inset:#f8f4ea;--line:#d8cfba;--ink:#1f2633;--dim:#6a7285;--gold:#d4b36a;--good:#4fb3a5;--evil:#c4504f;--yt:#8a6a1f;--gt:#1f7a6e;--et:#b03a39;--f:Calibri,"Microsoft JhengHei","微軟正黑體",sans-serif}
@@ -34,8 +34,8 @@ button.sm{padding:3px 10px;font-size:14px}button.mute{border-color:var(--line);c
 .q.cur{border-color:var(--gold);color:var(--yt);box-shadow:0 0 0 4px rgba(212,179,106,.15)}
 .q.success{background:var(--good);border-color:var(--good);color:#10151f}
 .q.fail{background:var(--evil);border-color:var(--evil);color:#fff}
-.rejects{position:relative;text-align:center;color:var(--dim);font-size:15px;margin:12px 0}
-.idb{position:absolute;left:0;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:6px;max-width:calc(50% - 60px);text-align:left;line-height:1.25;font-size:13px}
+.rejects{text-align:center;color:var(--dim);font-size:15px;margin:12px 0}
+.idb{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:6px;width:100%;max-width:none;margin-top:6px;text-align:left;line-height:1.25;font-size:13px}
 .idb .nk{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:700;color:var(--ink)}
 body.dark .idb .nk{color:#fff}
 .idb .id{flex:none;display:block}
@@ -96,7 +96,7 @@ details.panel{padding:8px 12px}details>summary{cursor:pointer;color:var(--dim);f
 .rules table{border-collapse:collapse;width:100%;font-size:14px;text-align:center}
 .rules th,.rules td{border:1px solid var(--line);padding:3px 4px}.rules th{color:var(--yt)}
 .tg{color:var(--gt)}.te{color:var(--et)}
-/* 留言區 */
+/* 聊天室 */
 .msgs{height:180px;overflow:auto;font-size:15px;background:var(--inset);border:1px solid var(--line);border-radius:4px;padding:6px 8px;margin-bottom:8px}
 .msgs .m{margin:2px 0;overflow-wrap:anywhere}.msgs .m b{color:var(--yt)}.msgs .m.me b{color:var(--gt)}
 .chatrow{display:flex;gap:8px}.chatrow input{flex:1;margin:0}
@@ -115,7 +115,7 @@ details.panel{padding:8px 12px}details>summary{cursor:pointer;color:var(--dim);f
 <body>
 <div class="wrap">
 <div id="app"></div>
-<div class="panel" id="chat" hidden><h3 class="sec">留言區</h3><div class="msgs" id="msgs"></div>
+<div class="panel" id="chat" hidden><h3 class="sec">聊天室</h3><div class="msgs" id="msgs"></div>
 <div class="chatrow"><input type="text" id="msg" maxlength="100" placeholder="輸入訊息，按 Enter 送出" autocomplete="off"><button class="solid" id="send">送出</button></div></div>
 <div id="rules"></div>
 </div>
@@ -123,13 +123,13 @@ details.panel{padding:8px 12px}details>summary{cursor:pointer;color:var(--dim);f
 <div id="toast" role="alert"></div>
 <script>
 // ★ 部署 Apps Script 後，把「網頁應用程式網址」（結尾是 /exec）貼在這裡
-const API_URL = 'https://script.google.com/macros/s/AKfycbyy-L_SvFXpE8tcUg0GKMV05kjmYvD3ExePTSOjL0FsC4fVk_vyFYQOV8Y8qdVkCSdPQA/exec';
-const TEST = false; // new URLSearchParams(location.search).get('test') === '1';   // 網址加 ?test=1 進入測試模式
+const API_URL = 'https://script.google.com/macros/s/AKfycbwLMdXU9sD35j1KzonDEb5FnJZA12PhnBv8yeSo7Ow49bjXKDsgN-sHssIyN9eh30Kkrg/exec'; //TEST_MODE="on" // 'https://script.google.com/macros/s/AKfycbyy-L_SvFXpE8tcUg0GKMV05kjmYvD3ExePTSOjL0FsC4fVk_vyFYQOV8Y8qdVkCSdPQA/exec';
+const TEST = new URLSearchParams(location.search).get('test') === '1';   // 網址加 ?test=1 進入測試模式 // false;
 const $app = document.getElementById('app');
 const $ov = document.getElementById('ov');
 document.body.classList.toggle('dark', TEST);   // 測試模式深色、遊玩模式淺色
 let S = null, session = null, viewAs = null, busy = false, lastJson = '';
-let ovMode = null, confirmCb = null, backMode = null, specOpen = null, showSelf = false;
+let ovMode = null, confirmCb = null, backMode = null, specOpen = null, showSelf = true;
 
 const store = {
   get() { try { return JSON.parse(localStorage.getItem('avalon2') || 'null'); } catch (e) { return null; } },
@@ -151,7 +151,7 @@ function apply(state) {
   if (viewAs && state.me !== viewAs) viewAs = null;
   const j = JSON.stringify(state);
   if (j === lastJson) return;
-  if (!S || S.me !== state.me || (S.phase === 'lobby') !== (state.phase === 'lobby')) showSelf = false;   // 換局、換視角時蓋回自己的牌
+  if (!S || S.me !== state.me || (S.phase === 'lobby') !== (state.phase === 'lobby')) showSelf = true;    // 新局或切換視角時，自己的牌預設正面
   lastJson = j; S = state; render();
 }
 function logout(msg) { store.set(null); session = null; S = null; lastJson = ''; viewAs = null; closeOv(); if (msg) toast(msg); renderLogin(); }
@@ -195,7 +195,7 @@ function cardHtml(key, band) {
   return `<div class="card k-${key} ${badImg[key] ? 'noimg' : ''}" role="img" aria-label="${KEYNAME[key]}">${img}<span class="cn">${KEYNAME[key]}</span><div class="band">${band || ''}</div></div>`;
 }
 
-// ---------- 留言區 ----------
+// ---------- 聊天室 ----------
 const $chat = document.getElementById('chat'), $msgs = document.getElementById('msgs'), $msg = document.getElementById('msg');
 let cs = 0, sending = false;
 function showChat(c) {
@@ -211,7 +211,7 @@ async function sendChat() {
   sending = true; $msg.value = '';
   const res = await call('chat', Object.assign(base(), { text: text }));
   sending = false;
-  if (res.gone) return logout('你已不在房間內，請重新輸入暱稱進入。');
+  if (res.gone) return logout('你已不在房間內，請輸入暱稱重新進入。');
   if (res.error) return toast(res.error);
   showChat(res.chat); $msgs.scrollTop = $msgs.scrollHeight;
 }
@@ -363,7 +363,7 @@ function track() {
   const dots = [0, 1, 2].map((i) => `<span class="dot ${i < S.rejects ? 'on' : ''}"></span>`).join('');
   const I = S.info;
   const idb = I ? `<div class="idb"><span class="nk">${esc(nm(S.me))}</span><span class="id"><b class="${I.evil ? 'e' : 'g'}">${I.roleName}</b>${I.evil ? '邪惡' : '正義'}陣營<button data-a="role" title="查看身分說明" aria-label="查看身分說明">⋯</button></span></div>` : '';
-  return `<div class="track">${q}</div><div class="rejects">${idb}連續否決 ${dots}</div>`;
+  return `<div class="track">${q}</div><div class="rejects"><div>連續否決 ${dots}</div>${idb}</div>`;
 }
 
 // 玩家區：每列 5 位，順序即發車順序
@@ -379,7 +379,7 @@ function grid(o) {
     const me = p.id === S.me; hasRole = me && S.info;
     let key = 'back';                                   // 預設：蓋住的牌背
     if (rev[p.id]) key = rev[p.id];
-    else if (hasRole) key = showSelf && !o.click ? S.info.role : 'back';   // 選人時強制蓋回
+    else if (hasRole) key = showSelf && !(o.click === 'toggleMember' && isLeader()) ? S.info.role : 'back';   // 隊長選人時維持原本選人牌背，其餘時間預設顯示正面
     else if (sees[p.id]) key = sees[p.id] === '梅林或莫甘娜' ? 'back_mm' : 'back_evil';
     else if (p.id in lk && lk[p.id]) key = 'back_evil';
     const band = [];
@@ -390,8 +390,9 @@ function grid(o) {
     if (inGame && S.phase === 'vote' && S.voted.includes(p.id)) band.push('<span>已投票</span>');
     if (showVotes && S.lastVote.votes[p.id]) band.push(S.lastVote.votes[p.id] === 'approve' ? '<span class="bg">贊成</span>' : '<span class="be">反對</span>');
     if (p.left) band.push('<span>已退出</span>'); else if (!p.online && !p.fake) band.push('<span>離線</span>');
-    const attrs = o.click ? `role="button" tabindex="0" data-a="${o.click}" data-d="${p.id}"`
-      : hasRole && !o.reveal ? 'role="button" tabindex="0" data-a="flip"' : '';
+    const canFlipSelf = hasRole && !o.reveal && !(o.click === 'toggleMember' && isLeader());
+    const attrs = canFlipSelf ? 'role="button" tabindex="0" data-a="flip"'
+      : o.click ? `role="button" tabindex="0" data-a="${o.click}" data-d="${p.id}"` : '';
     const badges = (p.id === S.hostId ? '<span class="bd">房主</span>' : '') + (me ? '<span class="bd u">你</span>' : '');
     const cls = ['pc', me ? 'me' : '', p.online || p.fake || p.left ? '' : 'off', inGame && p.id === S.leader ? 'leader' : '', inGame && S.team.includes(p.id) ? 'picked' : '', o.click && o.dis && o.dis(p) ? 'dis' : ''].join(' ');
     return `<div class="${cls}" ${attrs}><div class="n">${badges}${esc(p.name)}</div>${cardHtml(key, band.join(''))}</div>`;
